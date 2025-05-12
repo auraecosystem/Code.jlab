@@ -1,5 +1,5 @@
 # --- BASE IMAGE: jlab-base:almalinux9.5 ---
-FROM codecr.jlab.org/scicomp/software/jlab-container-docs/almalinux-9.5
+FROM codecr.jlab.org/scicomp/software/jlab-container-docs/almalinux:9.5
 
 # Metadata
 LABEL maintainer="Jefferson Lab <cmorean@jlab.org>"
