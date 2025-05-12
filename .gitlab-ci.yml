@@ -1,18 +1,24 @@
 stages:
   - mirror
+  - build
 
 variables:
   REGISTRY: codecr.jlab.org
   REGISTRY_PATH: $CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME
+  CI_KANIKO_IMAGE: gcr.io/kaniko-project/executor:debug
   LOCKFILE: mirror-locks/images.lock
+  DOCKER_CONFIG: /kaniko/.docker/
+
+###########################################
+# Stage 1: Mirror from Docker Hub
+###########################################
 
 mirror_images:
   stage: mirror
   image: quay.io/skopeo/stable:latest
   script:
+    - echo "Starting digest-verified image mirror using skopeo..."
     - |
-      echo "Starting digest-verified image mirror using skopeo..."
-      
       while IFS= read -r line; do
         [[ "$line" =~ ^#.*$ || -z "$line" ]] && continue
 
@@ -32,9 +38,39 @@ mirror_images:
         fi
 
         echo "Digest verified. Mirroring to: $registry_dest"
-
         skopeo copy \
           --dest-creds "$CI_REGISTRY_USER:$CI_REGISTRY_PASSWORD" \
           "$registry_source" \
           "$registry_dest"
       done < "$LOCKFILE"
+
+###########################################
+# Stage 2: Build with Kaniko
+###########################################
+
+.kaniko_template: &kaniko_build
+  image:
+    name: $CI_KANIKO_IMAGE
+    entrypoint: [""]
+  script:
+    - mkdir -p /kaniko/.docker
+    - |
+      echo "{\"auths\":{\"https://$REGISTRY\":{
+        \"username\":\"$CI_REGISTRY_USER\",
+        \"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
+    - >
+      /kaniko/executor
+      --context "${CI_PROJECT_DIR}/Dockerfiles/${ALMA_VERSION}"
+      --dockerfile "${CI_PROJECT_DIR}/Dockerfiles/${ALMA_VERSION}/Dockerfile.base"
+      --destination "$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:${ALMA_VERSION}"
+      --destination "$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:${TAG_ALIAS}"
+      --verbosity info
+  tags:
+    - kaniko
+
+build_alma_95:
+  <<: *kaniko_build
+  stage: build
+  variables:
+    ALMA_VERSION: alma9.5
+    TAG_ALIAS: latest
