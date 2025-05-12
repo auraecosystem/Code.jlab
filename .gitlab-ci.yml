@@ -65,8 +65,6 @@ mirror_images:
       --destination "$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:${ALMA_VERSION}"
       --destination "$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:${TAG_ALIAS}"
       --verbosity info
-  tags:
-    - kaniko
 
 build_alma_95:
   <<: *kaniko_build
