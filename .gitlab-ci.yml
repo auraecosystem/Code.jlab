@@ -22,7 +22,7 @@ mirror_images:
         registry_dest="docker://$REGISTRY/$REGISTRY_PATH:$mirror_tag"
 
         echo "Inspecting $source_ref..."
-        digest_actual=$(skopeo inspect "$registry_source" | jq -r '.Digest')
+        digest_actual=$(skopeo inspect --format '{{.Digest}}' "$registry_source")
 
         if [ "$digest_actual" != "$digest_expected" ]; then
           echo "Digest mismatch!"
