@@ -1,0 +1,43 @@
+# --- BASE IMAGE: jlab-base:almalinux9.5 ---
+FROM codecr.jlab.org/scicomp/software/jlab-container-docs/almalinux/9-base:9.5
+
+# Metadata
+LABEL maintainer="Jefferson Lab <cmorean@jlab.org>"
+LABEL description="JLab Base Image for Build and Runtime Containers (AlmaLinux 9.5)"
+LABEL architecture="amd64"
+
+RUN dnf -y clean all && \
+    dnf -y makecache && \
+    dnf -y install \
+        wget git jq tree nano \
+        unzip \
+        environment-modules \
+        bind-utils \
+        && dnf -y clean all && rm -rf /var/cache/dnf
+
+# --- Install JLab Certificates ---
+RUN curl -fsSL http://pki.jlab.org/JLabCA.crt -o /etc/pki/ca-trust/source/anchors/JLabCA.crt && \
+    update-ca-trust
+
+# --- Create common mount points ---
+RUN mkdir -p /opt /usr/local /cvmfs /logs /uploads
+
+# --- Set environment variables ---
+ENV PATH=/usr/local/bin:/usr/bin:/bin:/opt/bin:$PATH
+
+# --- Default working directory ---
+WORKDIR /opt
+
+# --- Default user (Optional: Create a non-root user) ---
+# RUN useradd -ms /bin/bash jlabuser
+# USER jlabuser
+
+# --- Expose standard volume mountpoints (if needed) ---
+VOLUME ["/opt", "/usr/local", "/cvmfs", "/logs", "/uploads"]
+
+# --- Healthcheck (Optional) ---
+HEALTHCHECK --interval=5m --timeout=10s \
+  CMD curl -f https://clasweb.jlab.org/ || exit 1
+
+# --- Default command ---
+CMD ["/bin/bash"]

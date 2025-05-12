@@ -1,0 +1,42 @@
+stages:
+  - mirror
+
+variables:
+  REGISTRY: codecr.jlab.org
+  REGISTRY_PATH: $CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME
+  LOCKFILE: mirror-locks/images.lock
+
+mirror_images:
+  stage: mirror
+  image: quay.io/skopeo/stable:latest
+  script:
+    - |
+      echo "Starting digest-verified image mirror using skopeo..."
+      
+      while IFS= read -r line; do
+        [[ "$line" =~ ^#.*$ || -z "$line" ]] && continue
+
+        IFS='=' read -r source_ref mirror_tag <<< "$line"
+        digest_expected="${source_ref##*@}"
+        registry_source="docker://$source_ref"
+        registry_dest="docker://$REGISTRY/$REGISTRY_PATH:$mirror_tag"
+
+        echo "Inspecting $source_ref..."
+        digest_actual=$(skopeo inspect "$registry_source" | jq -r '.Digest')
+
+        if [ "$digest_actual" != "$digest_expected" ]; then
+          echo "Digest mismatch!"
+          echo "Expected: $digest_expected"
+          echo "Actual:   $digest_actual"
+          exit 1
+        fi
+
+        echo "Digest verified. Mirroring to: $registry_dest"
+
+        skopeo copy \
+          --dest-creds "$CI_REGISTRY_USER:$CI_REGISTRY_PASSWORD" \
+          "$registry_source" \
+          "$registry_dest"
+      done < "$LOCKFILE"
+  tags:
+    - skopeo
