@@ -38,5 +38,3 @@ mirror_images:
           "$registry_source" \
           "$registry_dest"
       done < "$LOCKFILE"
-  tags:
-    - skopeo
