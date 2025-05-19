@@ -1,6 +1,7 @@
 stages:
   - mirror
   - build
+  - deploy
 
 variables:
   REGISTRY: codecr.jlab.org
@@ -45,7 +46,7 @@ mirror_images:
       done < "$LOCKFILE"
 
 ###########################################
-# Stage 2: Build with Kaniko
+# Stage 2: Build with Kaniko and build docs
 ###########################################
 
 .kaniko_template: &kaniko_build
@@ -70,3 +71,28 @@ build_alma_95:
   stage: build
   variables:
     ALMA_VERSION: alma9.5
+  only:
+    - dev_container
+
+build_docs:
+  image: node:20
+  stage: build
+  script:
+    - npm ci
+    - DEPLOY_ENV=production npm run build
+  artifacts:
+    paths:
+      - build/
+
+###########################################
+# Stage 3: Deploy Docs to pages.jlab.org
+###########################################
+
+pages:
+  image: node:20
+  stage: deploy
+  script:
+    - mv build public
+  artifacts:
+    paths:
+      - public

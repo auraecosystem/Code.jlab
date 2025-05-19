@@ -15,17 +15,34 @@ This project provides a set of base containers for batch job execution on the Sl
 
 ## Repository Structure
 
-```text
-/
-├── Dockerfiles/
-│   ├── alma9.3/
-│   ├── alma9.4/
-│   ├── alma9.5/
-├── .gitlab-ci.yml
-├── examples/
-│   ├── docker-win-wsl2.md
+```tree
+├── Dockerfiles
+│   ├── alma9.3
+│   ├── alma9.4
+│   └── alma9.5
+│       ├── Dockerfile.base
+│       ├── Dockerfile.cpp
+│       └── Dockerfile.python
+├── README.md
+├── docs
+│   ├── build-user-container.md
+│   ├── container-infra-trips.md
 │   ├── docker-macos.md
-│   └── build-user-container.md
+│   ├── docker-win-wsl2.md
+│   └── mounting-directories.md
+├── docusaurus.config.js
+├── img
+│   ├── JLab_logo_black.eps
+│   ├── JLab_logo_light.jpg
+│   └── favicon.ico
 ├── mirror-locks
 │   └── images.lock
-├── README.md
+├── package-lock.json
+├── package.json
+├── sidebars.js
+└── src
+    ├── css
+    │   └── custom.css
+    └── pages
+        └── index.js
+```
