@@ -25,7 +25,7 @@ export default {
   ],
   themeConfig: {
     navbar: {
-      title: 'Container Documentation on Jefferson Lab Infrastructure',
+      title: 'Containers at JLab',
       logo: {
         alt: 'JLab Container Logo',
         src: '/img/JSA_SuraCompany_ColorLogo.svg',      // used in light mode
@@ -34,7 +34,7 @@ export default {
       items: [
         {
           type: 'doc',
-          docId: 'intro',
+          docId: 'background/why-containers',
           position: 'left',
           label: 'Docs',
         },

@@ -6,11 +6,21 @@
  */
 const sidebars = {
   tutorialSidebar: [
-    'intro',
+    {
+      type: 'category',
+      label: 'Background Information',
+      collapsed: false,
+      items: [
+        'background/why-containers',
+        'background/docker-podman-destinction',
+        'background/scientific-code',
+        'background/summary-from-here',
+      ],
+    },
     {
       type: 'category',
       label: 'Getting Started with Containers',
-      collapsed: false,
+      collapsed: true,
       items: [
         'build-user-container',
         'mounting-directories',
@@ -19,7 +29,7 @@ const sidebars = {
     {
       type: 'category',
       label: 'Using Docker on Personal Systems',
-      collapsed: false,
+      collapsed: true,
       items: [
         'docker-macos',
         'docker-win-wsl2',
@@ -28,7 +38,7 @@ const sidebars = {
     {
       type: 'category',
       label: 'Shared Infrastructure Tips',
-      collapsed: false,
+      collapsed: true,
       items: [
         'container-infra-trips',
       ],
