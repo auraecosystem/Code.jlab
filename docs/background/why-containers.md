@@ -1,7 +1,6 @@
 ---
 id: why-containers
 title: Container Adoption
-sidebar_position: 1
 description: Understand the reasoning behind container adoption for scientific workloads at JLab.
 ---
 
@@ -43,7 +42,7 @@ Data is typically stored in high-performance or distributed file systems (like L
 ### 3. **Interoperability**
 Containers act as **interfaces** for scientific applications. This abstraction means the same container can be:
 - Submitted to a **Slurm batch system** on JLab clusters
-- Deployed on **cloud infrastructure**
+- Deployed on **cloud infrastructure** (OSG)
 - Run **locally** on a laptop for testing and debugging
 
 This increases the portability and longevity of scientific workflows.

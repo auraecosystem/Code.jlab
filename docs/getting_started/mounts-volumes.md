@@ -1,3 +1,9 @@
+---
+id: mounts-volumes
+title: Volumes and Mounts
+description: Understand the how to add data through mounts safetly.
+---
+
 # Mounting Jefferson Lab Filesystem Directories into Containers
 
 When using the JLab base container, it’s important to understand how to access JLab's shared filesystem paths inside your containerized environment. These include `/group`, `/work`, `/volatile`, `/cache`, and `/cvmfs`.

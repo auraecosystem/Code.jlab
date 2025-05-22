@@ -1,7 +1,6 @@
 ---
 id: summary-from-here
 title: Summary
-sidebar_position: 4
 description: Understand reasons behind software, jumping into examples with jlab-base container.
 ---
 ## Summary

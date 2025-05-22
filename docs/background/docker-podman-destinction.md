@@ -1,7 +1,6 @@
 ---
 id: docker-podman-destinction
 title: Docker, Podman, and OCI
-sidebar_position: 2
 description: Understand the reason behind selecting podman for JLab infrestructure.
 ---
 
@@ -41,7 +40,7 @@ A common tool used to **Orchestrate** multi-container workflows is`docker-compos
 ---
 
 ## What Is the Open Container Initiative (OCI)?
-If you have used containers for any length of time, you have most likely heard of **OCI**.  The **OCI** is a set of open industry standards for container runtimes and image formats. Established by the Linux Foundation, OCI ensures:
+If you have used containers for any length of time, you have most likely heard of the [**Open Container Initiative**](https://opencontainers.org/) (OCI).  The **OCI** is a set of open industry standards for container runtimes and image formats. Established by the Linux Foundation, OCI ensures:
 - Interoperability across container engines (Docker, Podman, containerd)
 - Predictable behavior across tools and environments
 - Long-term stability of container specifications

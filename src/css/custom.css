@@ -12,6 +12,9 @@
 
   --ifm-code-font-size: 95%;
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.08);
+
+  --custom-sidebar-active-color: #2e8555; /* Your existing highlight color */
+  --custom-sidebar-bg: transparent;
 }
 
 [data-theme='dark'] {
@@ -24,6 +27,9 @@
   --ifm-color-primary-lightest: #4fddbf;
 
   --docusaurus-highlighted-code-line-bg: rgba(255, 255, 255, 0.08);
+
+  --custom-sidebar-active-color: #25c2a0; /* Your dark theme highlight */
+  --custom-sidebar-bg: transparent;
 }
 
 /* ================================
@@ -101,4 +107,11 @@
   button {
     display: none;
   }
+}
+
+/* Apply the custom highlight to active links */
+.theme-doc-sidebar-menu .menu__link--active {
+  color: var(--custom-sidebar-active-color);
+  background-color: var(--custom-sidebar-bg); /* Optional: Add a bg highlight */
+  font-weight: bold;
 }
