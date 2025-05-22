@@ -87,10 +87,8 @@
   font-size: 0.9rem;
   background-color: var(--ifm-color-emphasis-200);
   color: var(--ifm-font-color-base);
-  padding: 0.4rem 0.75rem;
   border-top-left-radius: 8px;
   border-top-right-radius: 8px;
-  border-bottom: 1px solid var(--ifm-color-emphasis-300);
   margin-bottom: -1rem;
 }
 

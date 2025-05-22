@@ -5,7 +5,7 @@ export default {
   url: isDeploy ? 'https://pages.jlab.org' : 'http://localhost:3000',
   baseUrl: isDeploy ? '/scicomp/software/jlab-container-docs/' : '/',
   
-  favicon: 'img/favicon.ico', // optional, can comment out
+  favicon: 'img/favicon.svg', // optional, can comment out
   organizationName: 'SciComp', // GitHub/GitLab org name (optional)
   projectName: 'jlab-container-docs', // Repo name (optional)
 
