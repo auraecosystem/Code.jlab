@@ -27,7 +27,7 @@ Volumes are used for persistent storage of data that a container generates or ne
 
 ## Docker Command Overview
 
-When working with containers, it's essential to understand how to interact with container images and registries. Images are typically pre-built and stored in registries, ready for you to pull and utilize. We have a pre-built `jlab-base:alma9.5` container image based on `AlmaLinux/9-base:9.5`, which we'll use in the next section. 
+When working with containers, it's essential to understand how to interact with container images and [container registires](./container-registries.md). Images are typically pre-built and stored in registries, ready for you to pull and utilize. We have a pre-built `jlab-base:alma9.5` container image based on `AlmaLinux/9-base:9.5`, which we'll use in the next section. 
 > :warning: It's crucial to be cautious and ensure you're pulling images from trusted sources, whether public repositories like Docker Hub or an in-house container registry integrated with GitLab.
 
 ### Pull: Retrieving Images
@@ -44,7 +44,7 @@ Why Pull?
 - **Ensure Consistency**: Retrieve specific versions to maintain consistent environments across different systems.
 - **Prepare Environments**: Quickly set up necessary environments for applications or analysis.
 
-Further details on the storage and setup of these images are covered in the container-engine-setup section.
+Further details on the storage and setup of these images are covered in the [Container Engine Setup](./container-engine-setup.md) section.
 
 ### Push: Uploading Images
 
@@ -62,11 +62,11 @@ Why Push?
 
 Remember, it's essential to separate software and data configurations, as discussed in the why-containers section.
 
-> :information_source: Jefferson Lab maintains a container registry an `Gitlab` instance.  You can use your private namespace to store your images and even set up continuous integration to build your containers.
+> :information_source: Jefferson Lab maintains a container registry accompanying our `Gitlab` instance.  You can use your private namespace to store your images and even set up [continuous integration](https://pages.jlab.org/scicomp/software/code-gitlab-docs/cicd.html) to build your containers.
 
 ### Build: Creating Images
 
-The `docker build` command is used to create a new container image from a Dockerfile, giving you control over the environment and dependencies.  You will typically build on top of a pre-existing container provided by a trusted vendor.  In the next section, we will build on top of the jlab-base:alma9.5 container available in the [`codecr.jlab.org`](https://code.jlab.org/scicomp/software/jlab-container-docs/container_registry) container registry.
+The `docker build` command is used to create a new container **image** from a **Dockerfile**, giving you control over the environment and dependencies.  You will typically build on top of a pre-existing container provided by a trusted vendor.  In the next section, we will build on top of the jlab-base:alma9.5 container available in the [`codecr.jlab.org`](https://code.jlab.org/scicomp/software/jlab-container-docs/container_registry) container registry.
 
 ```bash
 docker build -t <image_name>:<tag> <path_to_dockerfile>
@@ -89,6 +89,7 @@ docker run [OPTIONS] <image_name>
 - **Example**: `docker run -it ubuntu:latest`
 
 Key Options:
+- **`-it`**: Run a container in interactive mode with `-tty` teletypewriter (terminal) access.
 - **`-d`**: Run container in detached mode.
 - **`-v` or `--volume`**: Bind mount a volume (e.g., `-v /host/path:/container/path`).
 - **`-p` or `--port`**: Publish the container’s port to the host (e.g., `-p 8080:80`).

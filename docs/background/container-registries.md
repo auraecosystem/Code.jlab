@@ -6,12 +6,12 @@ description: Understand how to get containers on the host machine from docker.io
 
 ## Docker Command Overview and Hub Access
 
-There are several publically available container registries, and docker is one of them.  Docker Hub is often the originating source of container images for things like official minimal python images, Linux operating systems, and more.  To maintain compatability with the ifarm and farm environment we have built a base container from the official AlmaLinux/9-base:9.5 from the AlmaLinux source on Docker Hub.  Our base container is quite large, but contains most - if not all - the tools you'd expect to have for developing code in python, CERN ROOT, etc.  
+There are several publically available container registries, and `Docker Hub` is one of them.  [Docker Hub](https://hub.docker.com/) is often the originating source of container images for official images including: Linux operating systems, minimal python images, and more.  When pulling images from Docker Hub, it is best only use **Trusted Content** including: `Official Image`, `Verified Publisher`, and `Sponsored OSS`.  This minimizes the risk of security vulnerabilities and malicious software distirbution.  To maintain compatability with the ifarm and farm environment we have built a base container from the official [`AlmaLinux/9-base:9.5`](https://hub.docker.com/r/almalinux/9-base) from the AlmaLinux source on Docker Hub.  Our base container is quite large, but contains most - if not all - the tools you'd expect to have for developing code in python, CERN ROOT, etc.  
 > :warning: If something is missing you require from jlab-base, email the maintainers of the repository, and it will likely be added.  
 
 ---
 
-## Creating a DockerHub Account and Finding Trusted Images
+## Creating a DockerHub Account
 
 While JLab users often work with internal containers, understanding DockerHub is essential when exploring or building off external images.
 
@@ -28,17 +28,17 @@ You will be prompted for your DockerHub username and password. This allows you t
 
 ### Step 2: Searching for Images
 
-You can search for containers from the command line or through the web interface:
+You can search for containers from the command line or through the web interface.  Notice the OFFICIAL column with **[OK]** for official images.
 
 ```bash
-docker search centos
+docker search almalinux
 docker search rootproject/root
 ```
 
 When browsing DockerHub:
 - Prefer **official** repositories (marked with a verified badge)
 - Look for images maintained by known scientific projects (e.g., CERN, ROOT, Geant4)
-- Always check the **Dockerfile** and **last updated** date for trustworthiness
+- Where possible, check the **Dockerfile** and **last updated** date to help determine trustworthiness
 
 ---
 
@@ -51,7 +51,7 @@ Jefferson Lab maintains a private container registry for trusted base images. To
 1. Visit the `GitLab` site hosted at:  
    [code.jlab.org/](https://code.jlab.org)
 
-2. Log in to the registry using your **JLab CUE username** and the token:
+2. Sign in to the registry using your **JLab CUE username** and the token:
 
 3. Follow the steps to generate log into GitLab and create a **GitLab personal access token**.    
    [https://code.jlab.org/-/profile/](https://code.jlab.org/-/user_settings/profile)
@@ -77,5 +77,3 @@ By understanding how to search for containers, log in to trusted registries, and
 - Select secure, up-to-date base images
 - Build consistent environments for analysis and publication
 - Integrate your work into Slurm batch pipelines or CVMFS-aware jobs
-
-See the next sections for how to build your own containers and run them interactively or in batch environments.
