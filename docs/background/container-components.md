@@ -95,7 +95,7 @@ Remember, it's essential to separate software and data configurations, as discus
 
 ### Build: Creating Images
 
-The `docker build` command is used to create a new container **image** from a **Dockerfile**, giving you control over the environment and dependencies.  You will typically build on top of a pre-existing container provided by a trusted vendor.  In the [Building Containers](getting_started/build-dockerfile) section, we will build on top of the jlab-base:alma9.5 container available in the [`codecr.jlab.org`](https://code.jlab.org/scicomp/software/jlab-container-docs/container_registry) container registry.
+The `docker build` command is used to create a new container **image** from a **Dockerfile**, giving you control over the environment and dependencies.  You will typically build on top of a pre-existing container provided by a trusted vendor.  In the [Building Containers](../getting_started/build-dockerfile) section, we will build on top of the jlab-base:alma9.5 container available in the [`codecr.jlab.org`](https://code.jlab.org/scicomp/software/jlab-container-docs/container_registry) container registry.
 
 ```bash
 docker build -t <image_name>:<tag> <path_to_dockerfile>
