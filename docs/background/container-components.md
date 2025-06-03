@@ -24,6 +24,35 @@ A container is a running instance of an image. It can be thought of as an isolat
 
 Volumes are used for persistent storage of data that a container generates or needs to access. They exist independently of the lifecycle of a container. By using volumes, you can save data even if the container is removed. You can specify volumes using the `-v` or `--volume` flag, binding host paths to container paths.
 
+### Layers
+
+**Layers** are the foundation of how **container images** are constructed, shared, and reused. Each instruction in a **Dockerfile** (e.g., `RUN`, `COPY`, `ENV`) generates a new layer that builds on top of the previous one. Think of these layers as building blocks—each representing a file system delta that adds or changes files from the previous layer.
+
+#### Why Layers Matter
+
+- **Efficiency**: Layers allow container engines to **cache** parts of the build process. If nothing changes in a particular layer, it doesn’t need to be rebuilt.
+- **Reusability**: Common base layers (like `alma9.5`) can be **shared** across many images, reducing storage and network overhead.
+- **Transparency**: You can inspect image layers to see exactly what’s included and in what order.
+
+#### How Layers Work
+
+When you build a container image:
+1. The first instruction (often `FROM`) starts with a **base image layer** (e.g., `alma9.5`).
+2. Each subsequent instruction (e.g., `RUN dnf install`, `COPY mycode`) creates a new **intermediate layer**.
+3. These layers are stacked to form a **final image**, which is the sum of all changes.
+
+Layers are **read-only** once built. When a container runs, a final **writable layer** (called the container layer) is added on top, which captures all changes made during runtime (e.g., temporary files or logs).
+
+> :bulb: By minimizing the number of layers and grouping commands (e.g., combining `RUN` steps), you can keep your images smaller and builds faster.
+
+#### Example of Layer Creation
+
+```Dockerfile
+FROM almalinux:9.5         # Base layer
+RUN dnf install -y git     # New layer with git installed
+COPY . /app                # New layer adding local files to /app
+ENV APP_ENV=production     # Metadata layer
+```
 
 ## Docker Command Overview
 
@@ -66,7 +95,7 @@ Remember, it's essential to separate software and data configurations, as discus
 
 ### Build: Creating Images
 
-The `docker build` command is used to create a new container **image** from a **Dockerfile**, giving you control over the environment and dependencies.  You will typically build on top of a pre-existing container provided by a trusted vendor.  In the next section, we will build on top of the jlab-base:alma9.5 container available in the [`codecr.jlab.org`](https://code.jlab.org/scicomp/software/jlab-container-docs/container_registry) container registry.
+The `docker build` command is used to create a new container **image** from a **Dockerfile**, giving you control over the environment and dependencies.  You will typically build on top of a pre-existing container provided by a trusted vendor.  In the [Building Containers](getting_started/build-dockerfile) section, we will build on top of the jlab-base:alma9.5 container available in the [`codecr.jlab.org`](https://code.jlab.org/scicomp/software/jlab-container-docs/container_registry) container registry.
 
 ```bash
 docker build -t <image_name>:<tag> <path_to_dockerfile>

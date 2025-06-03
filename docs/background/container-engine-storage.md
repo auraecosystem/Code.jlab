@@ -18,7 +18,7 @@ The STORAGE configuration file specifies all of the available container storage 
 
 ### GraphRoot
 
-All of the associated container storage is stored in a graph.  This includes the container overlays, volumes, and the SQL database used by podman to manage the container engine.  This location stores alot of volatile data like container images.  By default, on JLab farm / ifarm nodes, graphRoot is set to /scratch/$USER/.local/share/containers/storage directory.  
+All of the associated container storage is stored in a graph.  This includes the container overlays, volumes, and the SQL database used by podman to manage the container engine.  This location stores alot of data like container images.  By default, on JLab farm / ifarm nodes, graphRoot is set to **/scratch/$USER/.local/share/containers/storage** directory.  
 
 ``` ASCII art
 /scratch/$USER/.local/share/containers/storage/
@@ -42,12 +42,13 @@ All of the associated container storage is stored in a graph.  This includes the
 - `volumes/` – Named volumes created via podman volume create
 - `tmp/, libpod/, mounts/` – Additional state used by the container engine
 
-In HPC/HTC environments, the container engine and container runtime should be viewed as an ephemeral tool used to run your analysis.  While many parts of /scratch are automatically cleared with a strict deletion policy, the /scratch/$USER/.local/share/containers directory is explicitly excluded from these policies.  Please be mindful of the data you store in this area, and clean it up regularly.
+In HPC/HTC environments, the container engine and container runtime should be viewed as an **ephemeral tool** used to run your analysis.  While many parts of /scratch are automatically cleared with a strict deletion policy, the /scratch/$USER/.local/share/containers directory is explicitly excluded from these deletion policies.
+>:information_source    : Please be mindful of the data you store in this area, and clean it up regularly.
 - Remove unused containers from `podman container ls -a`
 - Save tagged container images in `codecr.jlab.org`.  Remove older unused tagged images.
-- Opt to store data in host level locations.  See the volumes section for more details
+- Opt to store data in host level locations.  See the [volumes](volumes-and-data) section for more details
 
->:warning: Users should **NOT** configure the GraphRoot to be on the /u/home/$USER directory.  
+>:warning: Users should **NOT** configure the GraphRoot to be on the /u/home/$USER directory.  This is the quickest way to fill up your CUE_home directory.
 
 ### RunRoot
 
@@ -65,14 +66,14 @@ By default, Podman uses `/etc/containers/storage.conf` unless a `$HOME/container
 - Set the run dirtectory `/run/user/$UID/containers` for the specific user id.
 - Ensure the `rootless_container_storage` is set to a large disk space.
 
-> :warning: Do not set the `rootless_container_storage` to any small file system such as `$HOME`.   However, this can fill up quickly or conflict with site policies. 
+> :warning: Do not set the `rootless_container_storage` to any small file system such as `$HOME`.   This can fill up quickly. 
 
 This file overrides system-wide defaults and lets you define where container images, layers, and runtime data should go.  This is not typically needed unless you participate in many groups simultaneously and regularly build new containers.
 
 ---
 
 ## Why is this Needed for Shared Systems?
-On JLab interactive systems (ifarm/farm), shared home directories (/u/home/$USER) have limited space and are not meant for container layers. The /scratch filesystem is intended for larger data loads and is usually faster and more robust for ephemeral container use.
+On JLab interactive systems (ifarm/farm), shared home directories (/u/home/$USER) have limited space and are not meant for container layers. The /scratch filesystem is intended for larger data loads and is **faster** and more **robust** for ephemeral container use.
 - ✅ Avoids filling up user home directory
 - ✅ Prevents permission issues between batch and interactive jobs
 - ✅ Keeps container state isolated and reproducible
