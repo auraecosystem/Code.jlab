@@ -14,6 +14,7 @@ export default {
       'classic',
       {
         docs: {
+          routeBasePath: '/',
           sidebarPath: require.resolve('./sidebars.js'),
         },
         blog: false, // We disabled blog

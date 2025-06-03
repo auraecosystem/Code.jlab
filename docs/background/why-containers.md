@@ -2,6 +2,7 @@
 id: why-containers
 title: Container Adoption
 description: Understand the reasoning behind container adoption for scientific workloads at JLab.
+slug: /
 ---
 
 ## What Are Containers?
