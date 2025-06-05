@@ -44,7 +44,7 @@ Finally, pulling the ubuntu:24.04 image.
 podman pull docker.io/library/ubuntu:24.04
 ```
 
-Now we can see the ubuntu:24.04 image locally.  Alternatively use podman image ls.  
+Now we can see the ubuntu:24.04 image locally.  Alternatively use `podman image ls`.  
 ```bash
 podman images
 ```

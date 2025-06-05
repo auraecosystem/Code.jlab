@@ -36,12 +36,17 @@ podman run -it --rm \
 
 ```bash
 podman start mountdemo
+```
+
+There was no container!  That is becuse the previous command had `--rm`, so the container was removed upon exit.  Run the container without the `--rm` to create a new container with the same name.
+
+```bash
 podman exec -it mountdemo bash
 ```
 
 ## 3. Volume Scope and Limitations
 
->:information_source: Volumes and bind mounts are only specified at creation. You **cannot** add new mounts after a container is created.
+Volumes and bind mounts are only specified at creation. You **cannot** add new mounts after a container is created.
 
 ## 4. Read-Only Mount with --mount
 

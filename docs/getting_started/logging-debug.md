@@ -30,10 +30,12 @@ echo "stderr: $i" >&2; sleep 1; done'
 ## 2. Stop and Inspect
 
 ```bash
+podman ps
 podman stop mystay
 podman ps
 podman container ls -a
 ```
+>:information_source: For long runing containers, it is ideal to add a process that can monitor SIGTERM so that it can exit gracefully instead of being killed by the container engine.  
 
 ## 3. Look at Image and Container Layers
 
