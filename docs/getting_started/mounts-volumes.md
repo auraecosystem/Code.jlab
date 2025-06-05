@@ -4,42 +4,64 @@ title: Volumes and Mounts
 description: Understand the how to add data through mounts safetly.
 ---
 
-# Mounting Jefferson Lab Filesystem Directories into Containers
-
-When using the JLab base container, it’s important to understand how to access JLab's shared filesystem paths inside your containerized environment. These include `/group`, `/work`, `/volatile`, `/cache`, and `/cvmfs`.
-
-By default, **none of these are mounted automatically** in most container sessions. This is to avoid accidental overwrites or file corruption. You must explicitly mount them using the `-v` option with `podman` or `docker`.
-
 ---
 
-## Key Filesystem Locations
+## 1. Mount Your User Directory
 
-| Directory | Description |
-|----------|-------------|
-| `/group` | Small (~100GB) per-project space for critical configs and team-shared files. **Backed up** via ZFS. ⚠️ **Do not store large files here!** |
-| `/work`  | Large, high-I/O storage optimized for software and intermediate output. Some areas may be backed up, but this is not guaranteed. Ideal for caches, container layers, temporary ROOT files, etc. |
-| `/volatile` | Temporary storage with purge policy. Use for ephemeral data or files needed only during a job session. |
-| `/cache` | Frontend to the tape library. Use with `jput` and `jcache get`. See: https://www.jlab.org/jasmine |
-| `/cvmfs` | Read-only access to CVMFS repositories like `jlab.desy.de` or `sft.cern.ch`. Used to provide consistent software stacks. |
-| `/mss`   | Tape metadata interface; not typically used directly. See documentation on data movement via `jput`.
-
----
-
-## Example Mounting Commands
-
-# Mount /group and /work into your container session
 ```bash
-podman run --rm -it \
-  -v /group:/group:ro \
-  -v /work:/work \
+podman run -it --rm \
+  --name mountdemo \
   --userns=keep-id \
-  jlab/base:latest
+  -v /u/home/$USER:/home/$USER \
+  ubuntu:24.04
+```
+>:information_source: It is often useful to use the backslash for podman commands because they can get quite long.
+
+### Permission Issue SELinux
+With the increased frequency of cyber attacks, Security Enhanced Linux (SELinux) has gained widespread adoption among enterprise platforms such as RedHat Enterprise Linux (RHEL), the upstream Fedora project, and in our case the downstream AlmaLinux.  Users may encounter issues associated with SELinux while using containers because they act very close to the kernel and may perform tasks normally reserved for root. 
+
+Most if not all the disk areas for a user are not protected under SELinux, so SELinux features can be deactived to access host disks in read/write mode.  The primary space users will encounter this is through the Lustre /cache location and the /cvmfs since these systems only partially support the necenecessary bits / flags SELinux requires.  
+
+``` bash
+# Deactivate SELinux for a container with --security-opt label=disable
+podman run -it --rm \
+  --security-opt label=disable \
+  --name mountcache \
+  --userns=keep-id \
+  -v /cache/:/cache:ro \
+  ubuntu:24.04
 ```
 
-# Mount /volatile and /cache for staging scratch files
-``` bash
-podman run --rm -it \
-  -v /volatile:/volatile \
-  -v /cache:/cache \
-  jlab/base:latest
+## 2. Leave and Re-enter
+
+```bash
+podman start mountdemo
+podman exec -it mountdemo bash
 ```
+
+## 3. Volume Scope and Limitations
+
+>:information_source: Volumes and bind mounts are only specified at creation. You **cannot** add new mounts after a container is created.
+
+## 4. Read-Only Mount with --mount
+
+```bash
+podman run -it --rm \
+  --mount type=bind,source=/u/home/$USER,target=/mnt,readonly \
+  ubuntu:24.04
+```
+
+Try to write:
+
+```bash
+cd /mnt && touch testfile
+```
+
+You should see the filesystem is read-only.  This is a great way to keep your containers ephemeral!
+
+## 5. Understand Rootless Limits
+
+Even though you may appear to be `root` in the container, you’re **rootless**. This means:
+
+* You only have permissions of your user on the host
+* You cannot change or delete files you don’t own outside the container

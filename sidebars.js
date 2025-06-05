@@ -26,7 +26,6 @@ const sidebars = {
       label: 'Getting Started',
       collapsed: true,
       items: [
-        'getting_started/config-setup',
         'getting_started/push-pull-run',
         'getting_started/interact-entrypoint',
         'getting_started/mounts-volumes',
