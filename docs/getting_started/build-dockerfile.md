@@ -8,6 +8,7 @@ description: Construct simple containers and push to DockerHub or CodeCR
 
 The name Dockerfile is special to container engines.  It contains a specification of how to build layers onto an image to add user functionality.
 
+Add the following to a file named `Dockerfile`
 ```Dockerfile
 FROM ubuntu:24.04
 RUN apt-get update && apt-get install -y curl jq
@@ -52,24 +53,27 @@ podman push codecr.jlab.org/<git_repo>/my-ubuntu:1.0.0
 
 The `.` at the end of the build command refers to the build context.  In an example where you copy a piece of code, you may want to `COPY` from the local directory, or a relative directory `.`.  Then you would copy that to the container.
 
+Add the following to a file named `Dockerfile.second`
 ```Dockerfile
 FROM ubuntu:24.04
 RUN apt-get update && apt-get install -y curl jq
-COPY . .
+COPY tempFile .
 ```
 
 ```bash
 touch tempFile
-podman build -t my-ubuntu:v1.0.1 .
+podman build -f Dockerfile.second -t my-ubuntu:v1.0.0 .
 ```
 
 ```bash
 curDir=$(pwd)
 cd ..
-podman build -f $curDir/Dockerfile -t my-ubuntu:v1 .
+podman build -f $curDir/Dockerfile.second -t my-ubuntu:v1.0.0 .
 cd $curDir
 ```
+- This leads to an error because the tempFile does not exist in the current build context, which is up a directory from Dockerfile.second: `..`
 
+>:warning: We overwrote the container image at my-ubuntu:v.1.0.0!  This is not great, did you save the container image somewhere before overwriting it? :white_check_mark:
 
 ## 4. Adding another Layer to a Container
 
@@ -112,7 +116,15 @@ sdiff --suppress-common <(podman history <image_1>) <(podman history <image_2>)
 Notice in the output, the image v1.0.1 has an additional layer that corresponds to the second run command.  Note that neither SHA in the new container match the first SHA.  This is because the two commands differ in their structure.  
 >:information_source:  It is convenient when changing only lower layers as anything that would produce the same SHA can be skipped.  
 
-## 6. Clean Up
+## 6. Create a `latest` tag
+By default podman and docker will search for a container image tag of `latest`.  If this does not exist, a default image cannot be selected.  You can add a latest tag to an image you created.
+
+```bash
+podman tag docker.io/<username>/my-ubuntu:v1.0.1 docker.io/<username>/my-ubuntu:latest
+```
+>:information_source: Remember to push the container to your remote repository!  Don't forget to re-label latest.  This can quickly become out of date.  It is best to manage the container lifecycle using a [CI pipeline](https://pages.jlab.org/scicomp/software/code-gitlab-docs/), this can be done with Kaniko on the [Jefferson Lab GitLab instance](https://code.jlab.org).
+
+## 7. Clean Up
 
 After testing, feel free to delete:
 
