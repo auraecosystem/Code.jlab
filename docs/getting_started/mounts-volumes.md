@@ -18,9 +18,9 @@ podman run -it --rm \
 >:information_source: It is often useful to use the backslash for podman commands because they can get quite long.
 
 ### Permission Issue SELinux
-With the increased frequency of cyber attacks, Security Enhanced Linux (SELinux) has gained widespread adoption among enterprise platforms such as RedHat Enterprise Linux (RHEL), the upstream Fedora project, and in our case the downstream AlmaLinux.  Users may encounter issues associated with SELinux while using containers because they act very close to the kernel and may perform tasks normally reserved for root. 
+With the increased frequency of cyber attacks, Security Enhanced Linux (SELinux) has gained widespread adoption among enterprise platforms such as RedHat Enterprise Linux (RHEL), the upstream Fedora project, and in our case AlmaLinux (farm nodes).  Users may encounter issues associated with SELinux while using containers because they act very close to the kernel and may perform tasks normally used by root. 
 
-Most if not all the disk areas for a user are not protected under SELinux, so SELinux features can be deactived to access host disks in read/write mode.  The primary space users will encounter this is through the Lustre /cache location and the /cvmfs since these systems only partially support the necenecessary bits / flags SELinux requires.  
+Most of the disk areas for a user are not protected under SELinux, so SELinux features can be deactived to access host disks in read/write mode.  The primary space users will encounter this is through the Lustre /cache location and the /cvmfs since these systems only partially support the necenecessary bits / flags SELinux requires.  
 
 ``` bash
 # Deactivate SELinux for a container with --security-opt label=disable

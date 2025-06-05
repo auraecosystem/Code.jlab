@@ -4,32 +4,52 @@ title: Debugging and Logging
 description: Common ways to troubleshoot containers.
 ---
 
-## 1. View Logs
+## 1. View Container Logs
 
 ```bash
-podman logs <container-name>
+podman logs mystay
 ```
+>:warning: Only stdout and stderr of the `initial command` are sent to docker logs.
 
-Use with long-running or background processes.
+It is possible to pipe to the stdout of the original process, but this is more for demonstration purposes.  
+```bash
+docker exec mystay sh -c 'echo "DEMO LOG ENTRY" >> /proc/1/fd/1'
+```
+>:information_source: If you were to run a container with --rm, the log would be removed as soon as the container exits along with the container itself.
 
-## 2. Debug an EntryPoint
+### Piping `stdout` and `stderr`
 
-Use `--entrypoint` to override default command:
+For batch jobs on the farm, stdout and strerr for a job are picked up by slurm and transmitted to `/farm_out`.  If you run a container without `-it`, the stdout and stdin will be sent to the calling process.  On the batch farm nodes, this means the stdout and stderr will be transmitted to `/farm_out`.
 
 ```bash
-podman run -it --entrypoint /bin/bash ubuntu:24.04
+docker run --rm docker.io/library/ubuntu bash -c \
+'for i in {1..5}; do echo "stdout: $i"; \
+echo "stderr: $i" >&2; sleep 1; done'
 ```
 
-## 3. Investigate Filesystem
-
-You can mount filesystems with known data:
+## 2. Stop and Inspect
 
 ```bash
-podman run -it --mount type=bind,source=/group,target=/mnt,readonly ubuntu:24.04
-ls /mnt
+podman stop mystay
+podman ps
+podman container ls -a
 ```
 
-## 4. View Process Tree
+## 3. Look at Image and Container Layers
+
+```bash
+podman image inspect ubuntu:24.04
+podman container inspect mystay
+```
+
+## 4. Show Image History
+
+```bash
+podman history ubuntu:24.04
+```
+
+
+## 5. View Process Tree
 
 ```bash
 podman top <container-name>
@@ -37,7 +57,7 @@ podman top <container-name>
 
 Useful for checking if your service is still running.
 
-## 5. Inspect Internals
+## 6. Inspect Internals
 
 ```bash
 podman inspect <container-name>

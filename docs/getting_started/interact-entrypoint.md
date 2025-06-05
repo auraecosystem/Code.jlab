@@ -35,29 +35,23 @@ exit
 podman exec mystay echo "Hello from inside"
 ```
 
-## 4. View Container Logs
+## 4. Determine an EntryPoint
+
+Whenever you run a container, there is some entrypoint that is the entry into the container.  
+```bash
+docker image inspect python:3.11 --format='{{.Config.Entrypoint}}'
+
+```
+>:information_source: If it returns [] or null, then the image has no ENTRYPOINT, and Docker will default to the CMD instruction instead. So you can also see what the `CMD` is for a container
 
 ```bash
-podman logs mystay
+docker image inspect ubuntu:24.04 --format='Entrypoint: {{.Config.Entrypoint}}, Cmd: {{.Config.Cmd}}'
+
 ```
 
-## 5. Stop and Inspect
+For an image like python-slim:3.11, the entrypoint is python.  This can be overridden with `--entrypoint`.  Search for the official python container and find the 3.11-slim tag.  
 
 ```bash
-podman stop mystay
-podman ps
-podman container ls -a
+podman run -it --entrypoint /bin/bash python:3.11-slim
 ```
-
-## 6. Look at Image and Container Layers
-
-```bash
-podman image inspect ubuntu:24.04
-podman container inspect mystay
-```
-
-## 7. Show Image History
-
-```bash
-podman history ubuntu:24.04
-```
+>:information_source You can set your own entrypoint when you build your container.  This can be useful to run an analysis configuration or start a replay.
