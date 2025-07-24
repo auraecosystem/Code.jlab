@@ -49,6 +49,11 @@ This mounts:
 
 >:warning: Opt to make your CUE_home `/u/home/$USER` directory available via /u/home/$USER.  This explicitly avoids loading your ifarm .bashrc or .cshrc file.  In order to keep the container environment reproducable, opt to write a specific `.bashrc` if needed.
 
+## Common SELinux issue - `Permission Denied`
+
+There are several mounted filesystems used at JLab that do not support SELinux **Labels** or **Security Contexts**. Some common filesystems include `Lustre` (/cache, /volatile), `CernVM-FS` (/cvmfs), among other locations.  These filesystem formats do not support all of the xattributes, so not all the SELinux labels can be applied.  `Podman` uses the default --security-opt label=enable, which runs into issues loading these mounts.  As a workaround, you need to specify the `--security-opt label=disable` argument.  
+>:warning: This presents slight security risks, so it is again critical to use containers from trusted vendors.
+
 ## Planning for Separation of Code, Data, and Configuration
 
 One of the most effective ways to maintain reproducibility and portability in containerized environments is to **separate your concerns** — that is, keep your code, data, and configuration files logically and physically distinct.

@@ -47,7 +47,7 @@ const sidebars = {
       label: 'Tips and FAQs',
       collapsed: true,
       items: [
-        'tips_faq/container-infra-trips',
+        'tips_faq/problems-and-faqs',
       ],
     },
   ],
