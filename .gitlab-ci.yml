@@ -1,6 +1,7 @@
 stages:
   - mirror
   - build
+  - tag
   - deploy
 
 variables:
@@ -74,6 +75,14 @@ build_alma_95:
   only:
     - dev_container
 
+build_alma_96:
+  <<: *kaniko_build
+  stage: build
+  variables:
+    ALMA_VERSION: alma9.6
+  only:
+    - dev_container
+
 build_docs:
   image: node:20
   stage: build
@@ -84,8 +93,49 @@ build_docs:
     paths:
       - build/
 
+
 ###########################################
-# Stage 3: Deploy Docs to pages.jlab.org
+# Stage 3: Make a latest tag
+###########################################
+
+tag_latest:
+  stage: tag
+  image: quay.io/skopeo/stable:latest
+  script:
+    - dnf install -y jq
+    - echo "Determining newest AlmaLinux tag in registry..."
+    - >
+      LATEST_TAG=$(skopeo list-tags docker://$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME/jlab-base |
+      jq -r '.Tags[]' | grep '^alma' | sort -V | tail -1)
+    - echo "Newest tag detected: $LATEST_TAG"
+    - |
+      if [ -z "$LATEST_TAG" ]; then
+        echo "No alma* tags found in registry. Exiting."; exit 1;
+      fi
+    - echo "Tagging '$LATEST_TAG' as 'latest'..."
+    - >
+      skopeo copy
+      --dest-creds "$CI_REGISTRY_USER:$CI_REGISTRY_PASSWORD"
+      docker://$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME/jlab-base:$LATEST_TAG
+      docker://$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME/jlab-base:latest
+    - echo "Successfully tagged '$LATEST_TAG' as 'latest'."
+    - echo "Verifying digest parity..."
+    - >
+      OLD_DIGEST=$(skopeo inspect docker://$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME/jlab-base:$LATEST_TAG | jq -r '.Digest')
+      NEW_DIGEST=$(skopeo inspect docker://$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME/jlab-base:latest | jq -r '.Digest')
+    - echo "   $LATEST_TAG digest: $OLD_DIGEST"
+    - echo "   latest digest:      $NEW_DIGEST"
+    - |
+      if [ "$OLD_DIGEST" != "$NEW_DIGEST" ]; then
+        echo " Warning: Digest mismatch between latest and $LATEST_TAG!";
+        exit 1;
+      fi
+    - echo "'latest' now points to $LATEST_TAG ($OLD_DIGEST)."
+  only:
+    - main
+
+###########################################
+# Stage 4: Deploy Docs to pages.jlab.org
 ###########################################
 
 pages:
