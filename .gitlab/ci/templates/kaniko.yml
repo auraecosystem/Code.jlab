@@ -1,0 +1,16 @@
+.kaniko_build: &kaniko_build
+  image:
+    name: $CI_KANIKO_IMAGE
+    entrypoint: [""]
+  stage: build
+  script:
+    - mkdir -p /kaniko/.docker
+    - echo "{\"auths\":{\"https://$REGISTRY\":{
+        \"username\":\"$CI_REGISTRY_USER\",
+        \"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
+    - >
+      /kaniko/executor
+      --context "${CI_PROJECT_DIR}/Dockerfiles/${ALMA_VERSION}"
+      --dockerfile "Dockerfiles/${ALMA_VERSION}/Dockerfile.base"
+      --destination "$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME/jlab-base:${ALMA_VERSION}"
+      --verbosity info

@@ -1,150 +1,54 @@
-stages:
-  - mirror
-  - build
-  - tag
-  - deploy
+# ============================================================
+# Root Orchestrator for JLab Container & Docs Pipelines
+# ============================================================
+# This file is the entry point GitLab uses for every pipeline.
+# It includes modular CI definitions stored under .gitlab/ci/
+#
+# CI modules:
+#   - variables.yml  → global variables, stages, & inputs
+#   - docs.yml       → documentation build/deploy pipeline
+#   - containers.yml → mirror/build/test/tag container pipeline
+#   - checks.yml     → scheduled upstream checks (digests & new minors)
+#
+# ============================================================
 
-variables:
-  REGISTRY: codecr.jlab.org
-  REGISTRY_PATH: $CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME
-  CI_KANIKO_IMAGE: gcr.io/kaniko-project/executor:debug
-  LOCKFILE: mirror-locks/images.lock
-  DOCKER_CONFIG: /kaniko/.docker/
+# -------------------------------------------------------------------
+# Include modular pipeline definitions
+# -------------------------------------------------------------------
+include:
+  - local: '.gitlab/ci/variables.yml'
+  - local: '.gitlab/ci/docs.yml'
+  - local: '.gitlab/ci/containers.yml'
+  - local: '.gitlab/ci/checks.yml'       # <— NEW: upstream monitoring jobs
 
-###########################################
-# Stage 1: Mirror from Docker Hub
-###########################################
+# -------------------------------------------------------------------
+# Global defaults (apply to all jobs unless overridden)
+# -------------------------------------------------------------------
+default:
+  image: alpine:3
+  before_script:
+    - echo "🔧 Pipeline Type: ${CI_INPUT_PIPELINE_TYPE:-default}"
+    - echo "Branch: ${CI_COMMIT_REF_NAME}"
+    - echo "Stage: ${CI_JOB_STAGE}"
 
-mirror_images:
-  stage: mirror
-  image: quay.io/skopeo/stable:latest
-  script:
-    - echo "Starting digest-verified image mirror using skopeo..."
-    - |
-      while IFS= read -r line; do
-        [[ "$line" =~ ^#.*$ || -z "$line" ]] && continue
-
-        IFS='=' read -r source_ref mirror_tag <<< "$line"
-        digest_expected="${source_ref##*@}"
-        registry_source="docker://$source_ref"
-        registry_dest="docker://$REGISTRY/$REGISTRY_PATH/$mirror_tag"
-
-        echo "Inspecting $source_ref..."
-        digest_actual=$(skopeo inspect --format '{{.Digest}}' "$registry_source")
-
-        if [ "$digest_actual" != "$digest_expected" ]; then
-          echo "Digest mismatch!"
-          echo "Expected: $digest_expected"
-          echo "Actual:   $digest_actual"
-          exit 1
-        fi
-
-        echo "Digest verified. Mirroring to: $registry_dest"
-        skopeo copy \
-          --dest-creds "$CI_REGISTRY_USER:$CI_REGISTRY_PASSWORD" \
-          "$registry_source" \
-          "$registry_dest"
-      done < "$LOCKFILE"
-
-###########################################
-# Stage 2: Build with Kaniko and build docs
-###########################################
-
-.kaniko_template: &kaniko_build
-  image:
-    name: $CI_KANIKO_IMAGE
-    entrypoint: [""]
-  script:
-    - mkdir -p /kaniko/.docker
-    - |
-      echo "{\"auths\":{\"https://$REGISTRY\":{
-        \"username\":\"$CI_REGISTRY_USER\",
-        \"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
-    - >
-      /kaniko/executor
-      --context "${CI_PROJECT_DIR}/Dockerfiles/${ALMA_VERSION}"
-      --dockerfile "${CI_PROJECT_DIR}/Dockerfiles/${ALMA_VERSION}/Dockerfile.base"
-      --destination "$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME/jlab-base:${ALMA_VERSION}"
-      --verbosity info
-
-build_alma_95:
-  <<: *kaniko_build
-  stage: build
-  variables:
-    ALMA_VERSION: alma9.5
-  only:
-    - dev_container
-
-build_alma_96:
-  <<: *kaniko_build
-  stage: build
-  variables:
-    ALMA_VERSION: alma9.6
-  only:
-    - dev_container
-
-build_docs:
-  image: node:20
-  stage: build
-  script:
-    - npm ci
-    - DEPLOY_ENV=production npm run build
-  artifacts:
-    paths:
-      - build/
-
-
-###########################################
-# Stage 3: Make a latest tag
-###########################################
-
-tag_latest:
-  stage: tag
-  image: quay.io/skopeo/stable:latest
-  script:
-    - dnf install -y jq
-    - echo "Determining newest AlmaLinux tag in registry..."
-    - |
-      LATEST_TAG=$(skopeo list-tags docker://$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME/jlab-base | jq -r '.Tags[]' | grep '^alma' | sort -V | tail -1)
-      echo "Newest tag detected: $LATEST_TAG"
-
-      if [ -z "$LATEST_TAG" ]; then
-        echo "No alma* tags found in registry. Exiting."
-        exit 1
-      fi
-
-      echo "Tagging '$LATEST_TAG' as 'latest'..."
-      skopeo copy --dest-creds "$CI_REGISTRY_USER:$CI_REGISTRY_PASSWORD" \
-        docker://$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME/jlab-base:$LATEST_TAG \
-        docker://$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME/jlab-base:latest
-
-      echo "Successfully tagged '$LATEST_TAG' as 'latest'."
-      echo "Verifying digest parity..."
-
-      OLD_DIGEST=$(skopeo inspect docker://$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME/jlab-base:$LATEST_TAG | jq -r '.Digest')
-      NEW_DIGEST=$(skopeo inspect docker://$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME/jlab-base:latest | jq -r '.Digest')
-
-      echo "   $LATEST_TAG digest: $OLD_DIGEST"
-      echo "   latest digest:      $NEW_DIGEST"
-
-      if [ "$OLD_DIGEST" != "$NEW_DIGEST" ]; then
-        echo "Warning: Digest mismatch between latest and $LATEST_TAG!"
-        exit 1
-      fi
-
-      echo "'latest' now points to $LATEST_TAG ($OLD_DIGEST)."
-  only:
-    - main
-
-###########################################
-# Stage 4: Deploy Docs to pages.jlab.org
-###########################################
-
-pages:
-  image: node:20
-  stage: deploy
-  script:
-    - mv build public
-  artifacts:
-    paths:
-      - public
+# -------------------------------------------------------------------
+# Optional global rules
+# These ensure that jobs run only when one of the known pipeline types
+# or default/manual triggers is used.
+# -------------------------------------------------------------------
+workflow:
+  rules:
+    # 1️⃣ Always allow manual runs from GitLab UI
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+      when: always
+    # 2️⃣ Allow scheduled jobs (e.g., check_upstream, check_new_minor)
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: always
+    # 3️⃣ Allow merge requests (for lockfile update branches, etc.)
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: always
+    # 4️⃣ Allow pushes to main
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: always
+    # 5️⃣ Fallback — block anything else
+    - when: never

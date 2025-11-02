@@ -1,0 +1,18 @@
+inputs:
+  pipeline_type:
+    description: "Pipeline type: docs or containers"
+    default: "docs"
+
+stages:
+  - mirror
+  - build
+  - test
+  - tag
+  - build-docs
+  - deploy-docs
+
+variables:
+  REGISTRY: codecr.jlab.org
+  REGISTRY_PATH: $CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME
+  CI_KANIKO_IMAGE: gcr.io/kaniko-project/executor:debug
+  DOCKER_CONFIG: /kaniko/.docker/

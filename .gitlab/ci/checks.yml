@@ -1,0 +1,59 @@
+# ===========================================
+# CI Checks: Upstream Digest & New Minor Tags
+# ===========================================
+# Add this to your top-level .gitlab-ci.yml:
+# include:
+#   - local: '.gitlab/ci/checks.yml'
+#
+# Schedule from GitLab UI:
+# 1. check_upstream → CI_INPUT_PIPELINE_TYPE=check_upstream (daily)
+# 2. check_new_minor → CI_INPUT_PIPELINE_TYPE=check_new_minor (weekly)
+#
+# Both share the same 'mirror' stage.
+# ===========================================
+
+stages:
+  - mirror
+
+# -------------------------------------------------------------------
+# Daily job: Check for digest drift in existing lockfile entries
+# -------------------------------------------------------------------
+check_upstream:
+  image: quay.io/skopeo/stable:latest
+  stage: mirror
+  script:
+    - echo "Running daily digest drift check..."
+    - scripts/check-upstream.sh
+  rules:
+    - if: '$CI_INPUT_PIPELINE_TYPE == "check_upstream"'
+      when: on_success
+    - when: never
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - mirror-locks/images.lock
+
+# -------------------------------------------------------------------
+# Weekly job: Discover new upstream minor versions (e.g., alma9.7)
+# -------------------------------------------------------------------
+check_new_minor:
+  image: quay.io/skopeo/stable:latest
+  stage: mirror
+  before_script:
+    # Works for Fedora/UBI skopeo images
+    - if command -v dnf >/dev/null 2>&1; then dnf install -y jq; fi
+    # Fallback to apk (Alpine-based images)
+    - if command -v apk >/dev/null 2>&1; then apk add --no-cache jq; fi
+  script:
+    - echo "Running weekly new minor version discovery..."
+    - scripts/check-new-minor.sh
+  rules:
+    - if: '$CI_INPUT_PIPELINE_TYPE == "check_new_minor"'
+      when: on_success
+    - when: never
+  artifacts:
+    when: always
+    expire_in: 2 weeks
+    paths:
+      - mirror-locks/images.lock

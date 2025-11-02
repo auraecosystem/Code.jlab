@@ -1,0 +1,26 @@
+build_docs:
+  image: node:20
+  stage: build-docs
+  script:
+    - npm ci
+    - npm run lint
+    - DEPLOY_ENV=production npm run build
+  artifacts:
+    paths:
+      - build/
+  rules:
+    - if: '$CI_INPUT_PIPELINE_TYPE == "docs"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+pages:
+  image: node:20
+  stage: deploy-docs
+  script:
+    - mv build public
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: '$CI_INPUT_PIPELINE_TYPE == "docs" && $CI_COMMIT_BRANCH == "main"'
+      when: on_success
+    - when: never
