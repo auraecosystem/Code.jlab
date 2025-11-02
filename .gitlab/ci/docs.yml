@@ -15,6 +15,7 @@ build_docs:
 pages:
   image: node:20
   stage: deploy-docs
+  needs: ["build_docs"]
   script:
     - mv build public
   artifacts:

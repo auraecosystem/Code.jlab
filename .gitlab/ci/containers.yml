@@ -1,6 +1,3 @@
-include:
-  - local: '.gitlab/ci/templates/kaniko.yml'
-
 mirror_images:
   stage: mirror
   image: quay.io/skopeo/stable:latest
