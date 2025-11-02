@@ -28,9 +28,9 @@ include:
 default:
   image: alpine:3
   before_script:
-    - echo "🔧 Pipeline Type: ${CI_INPUT_PIPELINE_TYPE:-default}"
-    - echo "Branch: ${CI_COMMIT_REF_NAME}"
-    - echo "Stage: ${CI_JOB_STAGE}"
+    - 'echo "Pipeline Type: ${CI_INPUT_PIPELINE_TYPE:-default}"'
+    - 'echo "Branch: ${CI_COMMIT_REF_NAME}"'
+    - 'echo "Stage: ${CI_JOB_STAGE}"'
 
 # -------------------------------------------------------------------
 # Optional global rules
