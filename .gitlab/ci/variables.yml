@@ -1,8 +1,4 @@
-inputs:
-  pipeline_type:
-    description: "Pipeline type: docs or containers"
-    default: "docs"
-
+# Global variables & stages
 stages:
   - mirror
   - build
@@ -15,4 +11,4 @@ variables:
   REGISTRY: codecr.jlab.org
   REGISTRY_PATH: $CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME
   CI_KANIKO_IMAGE: registry.gitlab.com/gitlab-ci-utils/container-images/kaniko:debug
-  DOCKER_CONFIG: /kaniko/.docker/
+  DOCKER_CONFIG: /kaniko/.docker
