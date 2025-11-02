@@ -19,7 +19,7 @@ include:
   - local: '.gitlab/ci/variables.yml'
   - local: '.gitlab/ci/docs.yml'
   - local: '.gitlab/ci/containers.yml'
-  - local: '.gitlab/ci/checks.yml'       # <— NEW: upstream monitoring jobs
+  - local: '.gitlab/ci/checks.yml'
 
 # -------------------------------------------------------------------
 # Global defaults (apply to all jobs unless overridden)
@@ -38,17 +38,17 @@ default:
 # -------------------------------------------------------------------
 workflow:
   rules:
-    # 1️⃣ Always allow manual runs from GitLab UI
+    # Always allow manual runs from GitLab UI
     - if: '$CI_PIPELINE_SOURCE == "web"'
       when: always
-    # 2️⃣ Allow scheduled jobs (e.g., check_upstream, check_new_minor)
+    # Allow scheduled jobs (e.g., check_upstream, check_new_minor)
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
       when: always
-    # 3️⃣ Allow merge requests (for lockfile update branches, etc.)
+    # Allow merge requests (for lockfile update branches, etc.)
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       when: always
-    # 4️⃣ Allow pushes to main
+    # Allow pushes to main
     - if: '$CI_COMMIT_BRANCH == "main"'
       when: always
-    # 5️⃣ Fallback — block anything else
+    # Fallback — block anything else
     - when: never
