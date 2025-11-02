@@ -14,5 +14,5 @@ stages:
 variables:
   REGISTRY: codecr.jlab.org
   REGISTRY_PATH: $CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME
-  CI_KANIKO_IMAGE: gcr.io/kaniko-project/executor:debug
+  CI_KANIKO_IMAGE: registry.gitlab.com/gitlab-ci-utils/container-images/kaniko:debug
   DOCKER_CONFIG: /kaniko/.docker/

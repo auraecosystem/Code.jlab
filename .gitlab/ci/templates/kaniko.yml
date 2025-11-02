@@ -1,4 +1,5 @@
-.kaniko_build: &kaniko_build
+# GitLab-style template (works across includes)
+.kaniko_template:
   image:
     name: $CI_KANIKO_IMAGE
     entrypoint: [""]
