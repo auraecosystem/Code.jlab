@@ -17,6 +17,7 @@
 # -------------------------------------------------------------------
 include:
   - local: '.gitlab/ci/variables.yml'
+  - local: '.gitlab/ci/templates/kaniko.yml'
   - local: '.gitlab/ci/docs.yml'
   - local: '.gitlab/ci/containers.yml'
   - local: '.gitlab/ci/checks.yml'
