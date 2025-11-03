@@ -1,81 +1,91 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "${LOCKFILE:=mirror-locks/images.lock}"
 : "${GITLAB_TOKEN:?GITLAB_TOKEN required}"
 : "${CI_PROJECT_PATH:?CI_PROJECT_PATH required}"
 
-# List of repos to monitor for new tags
 WATCH_REPOS=(
-  "library/almalinux"
+  "almalinux/9-base"
+  "almalinux/10-base"
 )
-TAG_PATTERN='^9\.[0-9]+$'   # Only AlmaLinux 9.x releases
 
-TMP_LOCK=$(mktemp)
-cp "$LOCKFILE" "$TMP_LOCK"
-
-CHANGED=0
-ADDED_TAGS=()
+declare -A TAG_PATTERNS
+TAG_PATTERNS["almalinux/9-base"]='^(9\.[5-9]|9\.[1-9][0-9]+)(-[0-9]{8})?$'
+TAG_PATTERNS["almalinux/10-base"]='^10(\.[0-9]+)?(-[0-9]{8})?$'
 
 need() { command -v "$1" >/dev/null 2>&1 || { echo "Missing: $1"; exit 1; }; }
-need skopeo
-need jq
-need grep
-need sort
+need skopeo; need jq; need grep; need sort; need git; need curl
 
-echo "🔍 Checking for new upstream minor tags matching $TAG_PATTERN ..."
+repo_root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+mkdir -p "${repo_root}/mirror-locks"
+git config --global user.name "Mirror Bot"
+git config --global user.email "mirrorbot@jlab.org"
+git config --global --add safe.directory "${repo_root}"
+
+total_changes=0
+all_added_tags=()
 
 for repo in "${WATCH_REPOS[@]}"; do
-  echo "Querying tags for $repo..."
-  TAGS=$(skopeo list-tags "docker://$repo" | jq -r '.Tags[]' | grep -E "$TAG_PATTERN" | sort -V || true)
+  echo "🔍 Checking $repo for new tags ..."
+  lockfile="${repo_root}/mirror-locks/${repo//\//-}.lock"
+  touch "$lockfile"
 
-  for tag in $TAGS; do
-    mirror_tag="${repo##*/}-${tag}"
-    if grep -q "$mirror_tag" "$TMP_LOCK"; then
+  tmp_lock=$(mktemp "$(dirname "$lockfile")/tmp.${repo//\//_}.XXXXXX")
+  cp "$lockfile" "$tmp_lock"
+
+  pattern="${TAG_PATTERNS[$repo]}"
+  tags=$(skopeo list-tags "docker://$repo" | jq -r '.Tags[]' \
+         | grep -E "$pattern" | sort -V || true)
+
+  changed=0
+  added_tags=()
+
+  for tag in $tags; do
+    full_ref="docker.io/${repo}:${tag}"
+    if grep -q "$full_ref" "$tmp_lock"; then
       continue
     fi
-
-    echo "🆕 Found new tag $repo:$tag"
-    digest=$(skopeo inspect --format '{{.Digest}}' "docker://$repo:$tag" || true)
-    if [[ -z "$digest" ]]; then
-      echo "⚠️  Could not fetch digest for $repo:$tag"
-      continue
-    fi
-
-    echo "$repo@$digest=$mirror_tag" >> "$TMP_LOCK"
-    ADDED_TAGS+=("$repo:$tag@$digest")
-    CHANGED=1
+    echo "🆕 Found new tag $full_ref"
+    digest=$(skopeo inspect --format '{{.Digest}}' "docker://$full_ref" 2>/dev/null || true)
+    [[ -z "$digest" ]] && { echo "⚠️  Could not fetch digest for $full_ref"; continue; }
+    echo "${full_ref}@${digest}" >> "$tmp_lock"
+    added_tags+=("${full_ref}@${digest}")
+    changed=1
   done
+
+  if [[ "$changed" -eq 1 ]]; then
+    mv "$tmp_lock" "$lockfile"
+    all_added_tags+=("${added_tags[@]}")
+    total_changes=1
+  else
+    rm -f "$tmp_lock"
+    echo "✅ No new tags detected for $repo."
+  fi
 done
 
-if [[ "$CHANGED" -eq 0 ]]; then
-  echo "✅ No new minor versions detected."
+if [[ "$total_changes" -eq 0 ]]; then
+  echo "✅ No new tags detected in any repository."
   exit 0
 fi
 
-BRANCH="update/new-minor-$(date +%Y%m%d)"
-git config --global user.name "Mirror Bot"
-git config --global user.email "mirrorbot@jlab.org"
+branch="update/new-minor-all-$(date +%Y%m%d)"
+git -C "${repo_root}" checkout -b "$branch"
+git -C "${repo_root}" add mirror-locks/
+git -C "${repo_root}" commit -m "chore: add new AlmaLinux tags ($(date +%F))"
+git -C "${repo_root}" push "https://${GITLAB_TOKEN}@code.jlab.org/${CI_PROJECT_PATH}.git" "$branch"
+echo "📦 Created branch $branch with updates from all repos."
 
-git checkout -b "$BRANCH"
-mv "$TMP_LOCK" "$LOCKFILE"
-git add "$LOCKFILE"
-git commit -m "chore: add new minor AlmaLinux versions ($(date +%F))"
-git push "https://${GITLAB_TOKEN}@code.jlab.org/${CI_PROJECT_PATH}.git" "$BRANCH"
-
-echo "📦 Created branch $BRANCH for new minor versions."
-
-MR_BODY="New AlmaLinux tags detected and added to lockfile:%0A%0A"
-for t in "${ADDED_TAGS[@]}"; do
-  MR_BODY+="- ${t}%0A"
+mr_body="New AlmaLinux tags detected and added to lockfiles:%0A%0A"
+for t in "${all_added_tags[@]}"; do
+  mr_body+="- ${t}%0A"
 done
 
 curl --request POST \
      --header "PRIVATE-TOKEN: ${GITLAB_TOKEN}" \
-     --data "source_branch=${BRANCH}" \
+     --data "source_branch=${branch}" \
      --data "target_branch=main" \
-     --data "title=chore: Add new minor AlmaLinux versions ($(date +%F))" \
-     --data "description=${MR_BODY}" \
+     --data "title=chore: Add new AlmaLinux tags ($(date +%F))" \
+     --data "description=${mr_body}" \
      "https://code.jlab.org/api/v4/projects/${CI_PROJECT_ID}/merge_requests"
 
-echo "✅ Merge request created listing new tags."
+echo "✅ Merge request created for combined updates."
