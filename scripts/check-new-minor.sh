@@ -10,7 +10,7 @@ WATCH_REPOS=(
 
 declare -A TAG_PATTERNS
 #TAG_PATTERNS["almalinux/9-base"]='^(9\.[5-9]|9\.[1-9][0-9]+)(-[0-9]{8})?$'
-TAG_PATTERNS["almalinux/9-base"]='^9\.[0-9]+$'
+TAG_PATTERNS["almalinux/9-base"]='^9\.(?:[5-9]|[1-9][0-9]+)$'
 
 need() { command -v "$1" >/dev/null 2>&1 || { echo "Missing: $1"; exit 1; }; }
 need skopeo; need jq; need grep; need sort; need git; need curl
@@ -71,7 +71,7 @@ branch="update/new-minor-all-$(date +%Y%m%d)"
 git -C "${repo_root}" checkout -b "$branch"
 git -C "${repo_root}" add mirror-locks/
 git -C "${repo_root}" commit -m "chore: add new AlmaLinux tags ($(date +%F))"
-git -C "${repo_root}" push "https://${GITLAB_TOKEN}@code.jlab.org/${CI_PROJECT_PATH}.git" "$branch"
+git -C "${repo_root}" push "https://oauth2:${GITLAB_TOKEN}@code.jlab.org/${CI_PROJECT_PATH}.git" "$branch"
 echo "📦 Created branch $branch with updates from all repos."
 
 mr_body="New AlmaLinux tags detected and added to lockfiles:%0A%0A"
