@@ -10,7 +10,7 @@ WATCH_REPOS=(
 
 declare -A TAG_PATTERNS
 #TAG_PATTERNS["almalinux/9-base"]='^(9\.[5-9]|9\.[1-9][0-9]+)(-[0-9]{8})?$'
-TAG_PATTERNS["almalinux/9-base"]='^9\.(?:[5-9]|[1-9][0-9]+)$'
+TAG_PATTERNS["almalinux/9-base"]='^9\.([5-9]|[1-9][0-9]+)$'
 
 need() { command -v "$1" >/dev/null 2>&1 || { echo "Missing: $1"; exit 1; }; }
 need skopeo; need jq; need grep; need sort; need git; need curl
