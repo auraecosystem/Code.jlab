@@ -1,60 +1,94 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "${LOCKFILE:=mirror-locks/images.lock}"
 : "${GITLAB_TOKEN:?GITLAB_TOKEN required}"
 : "${CI_PROJECT_PATH:?CI_PROJECT_PATH required}"
+: "${CI_PROJECT_ID:?CI_PROJECT_ID required}"
 
-TMP_LOCK=$(mktemp)
-cp "$LOCKFILE" "$TMP_LOCK"
+WATCH_REPOS=(
+  "almalinux/9-base"
+)
 
-CHANGED=0
+declare -A TAG_PATTERNS
+TAG_PATTERNS["almalinux/9-base"]='^9\.([5-9]|[1-9][0-9]+)$'
 
-echo "Checking upstream digests..."
-while IFS= read -r line; do
-  [[ -z "$line" || "$line" =~ ^# ]] && continue
-  IFS='=' read -r source_ref tag <<<"$line"
-  digest_expected="${source_ref##*@}"
-  source_no_digest="${source_ref%@*}"
+need() { command -v "$1" >/dev/null 2>&1 || { echo "Missing: $1"; exit 1; }; }
+need skopeo; need jq; need grep; need sort; need git; need curl
 
-  echo "Inspecting upstream $source_no_digest ..."
-  digest_actual=$(skopeo inspect --format '{{.Digest}}' "docker://$source_no_digest" || true)
+repo_root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+mkdir -p "${repo_root}/mirror-locks"
 
-  if [[ -z "$digest_actual" ]]; then
-    echo "⚠️ Could not inspect $source_no_digest"
-    continue
+git config --global user.name "Mirror Bot"
+git config --global user.email "mirrorbot@jlab.org"
+git config --global --add safe.directory "${repo_root}"
+
+total_changes=0
+all_added_tags=()
+
+for repo in "${WATCH_REPOS[@]}"; do
+  echo "🔍 Checking upstream $repo for new tags ..."
+  lockfile="${repo_root}/mirror-locks/${repo//\//-}.lock"
+  touch "$lockfile"
+
+  tmp_lock=$(mktemp "$(dirname "$lockfile")/tmp.${repo//\//_}.XXXXXX")
+  cp "$lockfile" "$tmp_lock"
+
+  pattern="${TAG_PATTERNS[$repo]}"
+  tags=$(skopeo list-tags "docker://$repo" | jq -r '.Tags[]' \
+         | grep -E "$pattern" | sort -V || true)
+
+  changed=0
+  added_tags=()
+
+  for tag in $tags; do
+    full_ref="docker.io/${repo}:${tag}"
+    if grep -q "$full_ref" "$tmp_lock"; then
+      continue
+    fi
+
+    echo "🆕 Found new tag $full_ref"
+    digest=$(skopeo inspect --format '{{.Digest}}' "docker://$full_ref" 2>/dev/null || true)
+    [[ -z "$digest" ]] && { echo "⚠️  Could not fetch digest for $full_ref"; continue; }
+
+    echo "${full_ref}@${digest}" >> "$tmp_lock"
+    added_tags+=("${full_ref}@${digest}")
+    changed=1
+  done
+
+  if [[ "$changed" -eq 1 ]]; then
+    mv "$tmp_lock" "$lockfile"
+    all_added_tags+=("${added_tags[@]}")
+    total_changes=1
+  else
+    rm -f "$tmp_lock"
+    echo "✅ No new tags detected for $repo."
   fi
+done
 
-  if [[ "$digest_actual" != "$digest_expected" ]]; then
-    echo "🔄 Digest changed for $source_no_digest"
-    CHANGED=1
-    sed -i "s#${source_no_digest}@${digest_expected}#${source_no_digest}@${digest_actual}#" "$TMP_LOCK"
-  fi
-done < "$LOCKFILE"
-
-if [[ "$CHANGED" -eq 0 ]]; then
-  echo "✅ No upstream changes detected."
+if [[ "$total_changes" -eq 0 ]]; then
+  echo "✅ No upstream updates detected."
   exit 0
 fi
 
-BRANCH="update/mirror-locks-$(date +%Y%m%d)"
-git config --global user.name "Mirror Bot"
-git config --global user.email "mirrorbot@jlab.org"
+branch="update/upstream-tags-$(date +%Y%m%d)"
+git -C "${repo_root}" checkout -b "$branch"
+git -C "${repo_root}" add mirror-locks/
+git -C "${repo_root}" commit -m "chore: update upstream AlmaLinux tags ($(date +%F))"
+git -C "${repo_root}" push "https://oauth2:${GITLAB_TOKEN}@code.jlab.org/${CI_PROJECT_PATH}.git" "$branch"
 
-git checkout -b "$BRANCH"
-mv "$TMP_LOCK" "$LOCKFILE"
-git add "$LOCKFILE"
-git commit -m "chore: update image digests ($(date +%F))"
-git push "https://${GITLAB_TOKEN}@code.jlab.org/${CI_PROJECT_PATH}.git" "$BRANCH"
+echo "📦 Created branch $branch with updated lockfiles."
 
-echo "📦 Created branch $BRANCH with updated lockfile."
+mr_body="Detected and added new upstream AlmaLinux tags:%0A%0A"
+for t in "${all_added_tags[@]}"; do
+  mr_body+="- ${t}%0A"
+done
 
-# Create MR via GitLab API
 curl --request POST \
      --header "PRIVATE-TOKEN: ${GITLAB_TOKEN}" \
-     --data "source_branch=${BRANCH}" \
+     --data "source_branch=${branch}" \
      --data "target_branch=main" \
-     --data "title=chore: Update mirror lockfile ($(date +%F))" \
+     --data "title=chore: Update upstream AlmaLinux tags ($(date +%F))" \
+     --data "description=${mr_body}" \
      "https://code.jlab.org/api/v4/projects/${CI_PROJECT_ID}/merge_requests"
 
-echo "✅ Merge request created for updated lockfile."
+echo "✅ Merge request created for new upstream tags."

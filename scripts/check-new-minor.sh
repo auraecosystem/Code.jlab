@@ -3,6 +3,7 @@ set -euo pipefail
 
 : "${GITLAB_TOKEN:?GITLAB_TOKEN required}"
 : "${CI_PROJECT_PATH:?CI_PROJECT_PATH required}"
+: "${CI_PROJECT_ID:?CI_PROJECT_ID required}"
 
 WATCH_REPOS=(
   "almalinux/9-base"

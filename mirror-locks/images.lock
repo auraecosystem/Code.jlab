@@ -1,5 +1,0 @@
-docker.io/almalinux/9-base@sha256:eda92ae6799a71387c3ee9ec166bfc0db8283b63f1e118d2e847d0cdacc034fa=almalinux:9.2
-docker.io/almalinux/9-base@sha256:4de554632df6134acb7f766ca6de06335a38d464c0c24baaaf55b4a9f422813c=almalinux:9.3
-docker.io/almalinux/9-base@sha256:2d0dcd248c8628282d5754a074f9af73e672da50b576e02b9434aa9f5ea04a4e=almalinux:9.4
-docker.io/almalinux/9-base@sha256:fe9425ab30e638ecb32660b598d107b44a6b7ba9eed20fd244067534cecc3827=almalinux:9.5
-docker.io/almalinux/9-base@sha256:e32b7377ed7a9e3ffc8f53f230bf7285da3737445b0021eb46f0a2136a999a91=almalinux:9.6
