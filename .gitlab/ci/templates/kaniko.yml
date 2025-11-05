@@ -5,18 +5,20 @@
     entrypoint: [""]
   stage: build
   variables:
-    # Sensible defaults; jobs override as needed
     BUILD_CONTEXT: "$CI_PROJECT_DIR"
     DOCKERFILE_PATH: "Dockerfile"
     IMAGE_DESTINATION: "$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:latest"
   script:
     - cd "$CI_PROJECT_DIR"
-    - mkdir -p /kaniko/.docker
-    - echo "{\"auths\":{\"https://$REGISTRY\":{
-        \"username\":\"$CI_REGISTRY_USER\",
-        \"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
+    - echo "PWD is: $(pwd)"
+    - echo "Top-level files:"
+    - ls -la
+    - echo "scripts/ directory:"
+    - ls -la scripts || echo "scripts/ missing"
+    - if [ ! -f scripts/kaniko-build.sh ]; then echo 'ERROR: scripts/kaniko-build.sh not found'; exit 1; fi
+    - chmod +x scripts/kaniko-build.sh
     - >
       BUILD_CONTEXT="$BUILD_CONTEXT"
       DOCKERFILE_PATH="$DOCKERFILE_PATH"
       IMAGE_DESTINATION="$IMAGE_DESTINATION"
-      ./scripts/kaniko-build.sh
+      sh scripts/kaniko-build.sh
