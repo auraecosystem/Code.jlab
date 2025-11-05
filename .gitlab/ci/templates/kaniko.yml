@@ -15,10 +15,9 @@
     - ls -la
     - echo "scripts/ directory:"
     - ls -la scripts || echo "scripts/ missing"
-    - if [ ! -f scripts/kaniko-build.sh ]; then echo 'ERROR: scripts/kaniko-build.sh not found'; exit 1; fi
     - chmod +x scripts/kaniko-build.sh
-    - >
-      BUILD_CONTEXT="$BUILD_CONTEXT"
-      DOCKERFILE_PATH="$DOCKERFILE_PATH"
-      IMAGE_DESTINATION="$IMAGE_DESTINATION"
+    - |
+      BUILD_CONTEXT="$BUILD_CONTEXT" \
+      DOCKERFILE_PATH="$DOCKERFILE_PATH" \
+      IMAGE_DESTINATION="$IMAGE_DESTINATION" \
       sh scripts/kaniko-build.sh
