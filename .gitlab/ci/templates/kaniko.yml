@@ -14,10 +14,8 @@
     - echo "{\"auths\":{\"https://$REGISTRY\":{
         \"username\":\"$CI_REGISTRY_USER\",
         \"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
-    # One place to call Kaniko; later you can swap this script to buildah/podman
-    - chmod +x scripts/kaniko-build.sh
     - >
       BUILD_CONTEXT="$BUILD_CONTEXT"
       DOCKERFILE_PATH="$DOCKERFILE_PATH"
       IMAGE_DESTINATION="$IMAGE_DESTINATION"
-      scripts/kaniko-build.sh
+      ./scripts/kaniko-build.sh
