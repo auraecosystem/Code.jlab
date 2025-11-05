@@ -10,6 +10,7 @@
     DOCKERFILE_PATH: "Dockerfile"
     IMAGE_DESTINATION: "$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:latest"
   script:
+    - cd "$CI_PROJECT_DIR"
     - mkdir -p /kaniko/.docker
     - echo "{\"auths\":{\"https://$REGISTRY\":{
         \"username\":\"$CI_REGISTRY_USER\",
