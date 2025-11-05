@@ -16,15 +16,13 @@
 # Daily job: Check for digest drift in existing lockfile entries
 # -------------------------------------------------------------------
 check_upstream:
-  image: quay.io/skopeo/stable:latest
+  image: $CHECK_RUNNER_IMAGE
   stage: mirror
-  before_script:
-    - if command -v dnf >/dev/null 2>&1; then dnf install -y git; fi
   script:
     - echo "Running daily digest drift check..."
-    - scripts/check-upstream.sh
+    - scripts/alma-check-digests.sh
   rules:
-    - if: '$CI_INPUT_PIPELINE_TYPE == "check_upstream"'
+    - if: '$CI_INPUT_PIPELINE_TYPE == "check_alma_tags"'
       when: on_success
     - when: never
   artifacts:
@@ -37,16 +35,13 @@ check_upstream:
 # Weekly job: Discover new upstream minor versions (e.g., alma9.7)
 # -------------------------------------------------------------------
 check_new_minor:
-  image: quay.io/skopeo/stable:latest
+  image: $CHECK_RUNNER_IMAGE
   stage: mirror
-  before_script:
-    - if command -v dnf >/dev/null 2>&1; then dnf install -y jq; fi
-    - if command -v dnf >/dev/null 2>&1; then dnf install -y git; fi
   script:
     - echo "Running weekly new minor version discovery..."
-    - scripts/check-new-minor.sh
+    - scripts/alma-discover-tags.sh
   rules:
-    - if: '$CI_INPUT_PIPELINE_TYPE == "check_new_minor"'
+    - if: '$CI_INPUT_PIPELINE_TYPE == "discover_alma_tags"'
       when: on_success
     - when: never
   artifacts:

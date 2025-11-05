@@ -1,17 +1,23 @@
-# GitLab-style template (works across includes)
+# GitLab-style Kaniko template (generic, reusable)
 .kaniko_template:
   image:
     name: $CI_KANIKO_IMAGE
     entrypoint: [""]
   stage: build
+  variables:
+    # Sensible defaults; jobs override as needed
+    BUILD_CONTEXT: "$CI_PROJECT_DIR"
+    DOCKERFILE_PATH: "Dockerfile"
+    IMAGE_DESTINATION: "$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:latest"
   script:
     - mkdir -p /kaniko/.docker
     - echo "{\"auths\":{\"https://$REGISTRY\":{
         \"username\":\"$CI_REGISTRY_USER\",
         \"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
+    # One place to call Kaniko; later you can swap this script to buildah/podman
+    - chmod +x scripts/kaniko-build.sh
     - >
-      /kaniko/executor
-      --context "${CI_PROJECT_DIR}/Dockerfiles/${ALMA_VERSION}"
-      --dockerfile "Dockerfiles/${ALMA_VERSION}/Dockerfile.base"
-      --destination "$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME/jlab-base:${ALMA_VERSION}"
-      --verbosity info
+      BUILD_CONTEXT="$BUILD_CONTEXT"
+      DOCKERFILE_PATH="$DOCKERFILE_PATH"
+      IMAGE_DESTINATION="$IMAGE_DESTINATION"
+      scripts/kaniko-build.sh

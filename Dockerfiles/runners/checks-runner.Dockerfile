@@ -1,4 +1,4 @@
-FROM almalinux:9.6
+FROM docker.io/almalinux:9.6
 
 # --- Install JLab CA first, so dnf can talk TLS safely ---
 RUN curl -fsSL http://pki.jlab.org/JLabCA.crt \

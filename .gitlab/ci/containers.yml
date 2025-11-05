@@ -11,17 +11,22 @@ mirror_images:
   rules:
     - if: '$CI_INPUT_PIPELINE_TYPE == "containers"'
 
+build_checks_runner:
+  extends: .kaniko_template
+  variables:
+    BUILD_CONTEXT: "$CI_PROJECT_DIR"
+    DOCKERFILE_PATH: "Dockerfiles/runners/checks-runner.Dockerfile"
+    IMAGE_DESTINATION: "$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME/checks-runner:latest"
+  rules:
+    # Eventually this container will be build off of alma or jlab-base containers
+    - if: '$CI_INPUT_PIPELINE_TYPE == "runner_container"'
+
 build_alma_95:
   extends: .kaniko_template
   variables:
-    ALMA_VERSION: alma9.5
-  rules:
-    - if: '$CI_INPUT_PIPELINE_TYPE == "containers"'
-
-build_alma_96:
-  extends: .kaniko_template
-  variables:
-    ALMA_VERSION: alma9.6
+    BUILD_CONTEXT: "$CI_PROJECT_DIR/Dockerfiles/alma9.5"
+    DOCKERFILE_PATH: "Dockerfiles/alma9.5/Dockerfile.base"
+    IMAGE_DESTINATION: "$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME/jlab-base:alma9.5"
   rules:
     - if: '$CI_INPUT_PIPELINE_TYPE == "containers"'
 
