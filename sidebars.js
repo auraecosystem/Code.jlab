@@ -19,6 +19,7 @@ const sidebars = {
         'background/volumes-and-data',
         'background/scientific-code',
         'background/summary-from-here',
+        'background/test-tabs'
       ],
     },
     {

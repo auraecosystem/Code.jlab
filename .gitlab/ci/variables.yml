@@ -1,0 +1,15 @@
+# Global variables & stages
+stages:
+  - mirror
+  - build
+  - test
+  - tag
+  - build-docs
+  - deploy-docs
+
+variables:
+  REGISTRY: codecr.jlab.org
+  REGISTRY_PATH: $CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME
+  CI_KANIKO_IMAGE: registry.gitlab.com/gitlab-ci-utils/container-images/kaniko:debug
+  CHECK_RUNNER_IMAGE: codecr.jlab.org/scicomp/software/jlab-container-docs/checks-runner:latest
+  DOCKER_CONFIG: /kaniko/.docker

@@ -1,0 +1,51 @@
+# ===========================================
+# CI Checks: Upstream Digest & New Minor Tags
+# ===========================================
+# Add this to your top-level .gitlab-ci.yml:
+# include:
+#   - local: '.gitlab/ci/checks.yml'
+#
+# Schedule from GitLab UI:
+# 1. check_upstream → CI_INPUT_PIPELINE_TYPE=check_upstream (daily)
+# 2. check_new_minor → CI_INPUT_PIPELINE_TYPE=check_new_minor (weekly)
+#
+# Both share the same 'mirror' stage.
+# ===========================================
+
+# -------------------------------------------------------------------
+# Daily job: Check for digest drift in existing lockfile entries
+# -------------------------------------------------------------------
+check_upstream:
+  image: $CHECK_RUNNER_IMAGE
+  stage: mirror
+  script:
+    - echo "Running daily digest drift check..."
+    - scripts/alma-check-digests.sh
+  rules:
+    - if: '$CI_INPUT_PIPELINE_TYPE == "check_alma_tags"'
+      when: on_success
+    - when: never
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - mirror-locks/*.lock
+
+# -------------------------------------------------------------------
+# Weekly job: Discover new upstream minor versions (e.g., alma9.7)
+# -------------------------------------------------------------------
+check_new_minor:
+  image: $CHECK_RUNNER_IMAGE
+  stage: mirror
+  script:
+    - echo "Running weekly new minor version discovery..."
+    - scripts/alma-discover-tags.sh
+  rules:
+    - if: '$CI_INPUT_PIPELINE_TYPE == "discover_alma_tags"'
+      when: on_success
+    - when: never
+  artifacts:
+    when: always
+    expire_in: 2 weeks
+    paths:
+      - mirror-locks/*.lock
