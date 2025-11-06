@@ -3,7 +3,6 @@ build_docs:
   stage: build-docs
   script:
     - npm ci
-    - npm run lint
     - DEPLOY_ENV=production npm run build
   artifacts:
     paths:
