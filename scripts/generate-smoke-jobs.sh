@@ -33,13 +33,11 @@ for tag in $tags; do
     .\"${safe_tag}\".stage = \"smoke\" |
     .\"${safe_tag}\".image = \"${REGISTRY}/${REGISTRY_PATH}/${REPO_NAME}:${tag}\" |
     .\"${safe_tag}\".script = [
-      \"echo ✅ Running smoke test inside container tag ${tag}\",
-      \"echo Image: ${REGISTRY}/${REGISTRY_PATH}/${REPO_NAME}:${tag}\",
-      \"cat /etc/os-release || true\",
-      \"uname -m\",
-      \"echo Smoke test complete.\"
+      \"set -euo pipefail\",
+      \"./scripts/run-smoke-test.sh ${tag} ${safe_tag}\"
     ] |
     .\"${safe_tag}\".artifacts.when = \"always\" |
+    .\"${safe_tag}\".artifacts.expire_in = \"7 days\" |
     .\"${safe_tag}\".artifacts.paths = [\"results-${safe_tag}.xml\"] |
     .\"${safe_tag}\".artifacts.reports.junit = \"results-${safe_tag}.xml\"
   " "$OUTFILE"
