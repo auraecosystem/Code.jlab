@@ -1,55 +1,47 @@
 # ============================================================
-# Root Orchestrator for JLab Container & Docs Pipelines
-# ============================================================
-# This file is the entry point GitLab uses for every pipeline.
-# It includes modular CI definitions stored under .gitlab/ci/
-#
-# CI modules:
-#   - variables.yml  → global variables, stages, & inputs
-#   - docs.yml       → documentation build/deploy pipeline
-#   - containers.yml → mirror/build/test/tag container pipeline
-#   - checks.yml     → scheduled upstream checks (digests & new minors)
-#
+# 🧩 Self-Reflective Container Smoke Test Pipeline
+# Dynamically generates one job per mirrored container tag.
+# Trigger manually with CI_INPUT_PIPELINE_TYPE=check_alma_tags
 # ============================================================
 
-# -------------------------------------------------------------------
-# Include modular pipeline definitions
-# -------------------------------------------------------------------
-include:
-  - local: '.gitlab/ci/variables.yml'
-  - local: '.gitlab/ci/templates/kaniko.yml'
-  - local: '.gitlab/ci/docs.yml'
-  - local: '.gitlab/ci/containers.yml'
-  - local: '.gitlab/ci/checks.yml'
+stages:
+  - discover
+  - smoke
 
-# -------------------------------------------------------------------
-# Global defaults (apply to all jobs unless overridden)
-# -------------------------------------------------------------------
-default:
-  image: alpine:3
-  before_script:
-    - 'echo "Pipeline Type: ${CI_INPUT_PIPELINE_TYPE:-default}"'
-    - 'echo "Branch: ${CI_COMMIT_REF_NAME}"'
-    - 'echo "Stage: ${CI_JOB_STAGE}"'
+variables:
+  REGISTRY: codecr.jlab.org
+  REGISTRY_PATH: $CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME
+  REPO_NAME: almalinux-9-base
 
-# -------------------------------------------------------------------
-# Optional global rules
-# These ensure that jobs run only when one of the known pipeline types
-# or default/manual triggers is used.
-# -------------------------------------------------------------------
-workflow:
+# ------------------------------------------------------------
+# 1️⃣ Discovery Job — generates dynamic YAML
+# ------------------------------------------------------------
+discover-alma-tags:
+  stage: discover
+  image: codecr.jlab.org/scicomp/software/jlab-container-docs/checks-runner:latest
   rules:
-    # Always allow manual runs from GitLab UI
-    - if: '$CI_PIPELINE_SOURCE == "web"'
-      when: always
-    # Allow scheduled jobs (e.g., check_upstream, check_new_minor)
-    - if: '$CI_PIPELINE_SOURCE == "schedule"'
-      when: always
-    # Allow merge requests (for lockfile update branches, etc.)
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-      when: always
-    # Allow pushes to main
-    - if: '$CI_COMMIT_BRANCH == "main"'
-      when: always
-    # Fallback — block anything else
+    - if: '$CI_INPUT_PIPELINE_TYPE == "test_mirrors"'
+      when: on_success
+    - when: never
+  script:
+    - ./scripts/generate-smoke-jobs.sh
+  artifacts:
+    paths:
+      - .generated/gitlab-ci-generated.yml
+    expire_in: 1 week
+
+# ------------------------------------------------------------
+# 2️⃣ Trigger Child Pipeline — executes generated jobs
+# ------------------------------------------------------------
+trigger-alma-tests:
+  stage: discover
+  needs: ["discover-alma-tags"]
+  trigger:
+    include:
+      - artifact: .generated/gitlab-ci-generated.yml
+        job: discover-alma-tags
+    strategy: depend
+  rules:
+    - if: '$CI_INPUT_PIPELINE_TYPE == "test_mirrors"'
+      when: on_success
     - when: never
