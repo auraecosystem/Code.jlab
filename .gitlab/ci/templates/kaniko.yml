@@ -1,0 +1,23 @@
+# GitLab-style Kaniko template (generic, reusable)
+.kaniko_template:
+  image:
+    name: $CI_KANIKO_IMAGE
+    entrypoint: [""]
+  stage: build
+  variables:
+    BUILD_CONTEXT: "$CI_PROJECT_DIR"
+    DOCKERFILE_PATH: "Dockerfile"
+    IMAGE_DESTINATION: "$REGISTRY/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:latest"
+  script: |
+    cd "$CI_PROJECT_DIR"
+    echo "PWD is: $(pwd)"
+    echo "Top-level files:"
+    ls -la
+    echo "scripts/ directory:"
+    ls -la scripts || echo "scripts/ missing"
+    if [ ! -f scripts/kaniko-build.sh ]; then echo 'ERROR: scripts/kaniko-build.sh not found'; exit 1; fi
+    chmod +x scripts/kaniko-build.sh
+    BUILD_CONTEXT="$BUILD_CONTEXT" \
+      DOCKERFILE_PATH="$DOCKERFILE_PATH" \
+      IMAGE_DESTINATION="$IMAGE_DESTINATION" \
+      sh scripts/kaniko-build.sh
