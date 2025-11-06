@@ -18,7 +18,7 @@ variables:
 # ------------------------------------------------------------
 discover-alma-tags:
   stage: discover
-  image: codecr.jlab.org/scicomp/software/jlab-container-docs/checks-runner:latest
+  image: codecr.jlab.org/scicomp/software/jlab-container-docs/checks-runner:trial
   rules:
     - if: '$CI_INPUT_PIPELINE_TYPE == "test_mirrors"'
       when: on_success
