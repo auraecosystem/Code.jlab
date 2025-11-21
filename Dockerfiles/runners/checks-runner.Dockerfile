@@ -15,5 +15,9 @@ RUN dnf -y clean all && \
         bash \
     && dnf -y clean all && rm -rf /var/cache/dnf
 
+    # Create non-root user
+RUN useradd -ms /bin/bash runner
+
+USER runner
 WORKDIR /workspace
 ENTRYPOINT ["/bin/bash"]
