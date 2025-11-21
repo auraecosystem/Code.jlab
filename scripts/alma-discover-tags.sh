@@ -56,6 +56,7 @@ for repo in "${WATCH_REPOS[@]}"; do
 
   if [[ "$changed" -eq 1 ]]; then
     mv "$tmp_lock" "$lockfile"
+    chmod 644 "$lockfile"
     all_added_tags+=("${added_tags[@]}")
     total_changes=1
   else
