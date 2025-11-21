@@ -47,6 +47,7 @@ for lockfile in "${LOCKFILES[@]}"; do
 
   if [[ "$changed" -eq 1 ]]; then
     mv "$tmp_lock" "$lockfile"
+    chmod 644 "$lockfile"
     total_changes=1
   else
     rm -f "$tmp_lock"
